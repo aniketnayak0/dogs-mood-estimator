@@ -1,6 +1,8 @@
 # Dog Mood Vision Lab
 
-Dog Mood Vision Lab is a FastAPI web app that estimates a dog's visible mood from an image or a short video. It returns one of five labels:
+Dog Mood Vision Lab is a computer-vision project for exploring visible dog mood patterns in photos and short videos. Upload media to receive a mood estimate, class probabilities, confidence, and a fuzzy interpretation of the result.
+
+The model recognizes five visual categories:
 
 - `alert`
 - `angry`
@@ -8,40 +10,36 @@ Dog Mood Vision Lab is a FastAPI web app that estimates a dog's visible mood fro
 - `happy`
 - `relax`
 
-The result is an experimental computer-vision estimate, not a veterinary diagnosis. A prediction confidence describes the model's output for the uploaded media. The validation accuracy and macro F1 shown in the interface describe model performance on a held-out labeled dataset; they do not predict whether one uploaded file is correct.
+This is an experimental research project, not a veterinary diagnostic tool. The labels describe learned visual patterns and should not be treated as a definitive statement about a dog's emotional state.
 
-## Features
+## What It Does
 
 - Image upload and drag-and-drop analysis
 - Image URL analysis
 - Video analysis using sampled frames and temporal smoothing
 - Per-class probability bars
 - Fuzzy mood interpretation and uncertainty estimate
-- FastAPI health endpoint with model and validation metadata
-- ResNet50 inference when the GPU checkpoint is present
+- FastAPI backend with a browser-based interface
+- ResNet50 image classification with GPU support
 
-## Project Layout
+For videos, the app samples individual frames and applies temporal smoothing to produce a more stable overall estimate.
 
-```text
-app/           FastAPI application and inference code
-static/        Browser UI
-training/      Training and evaluation scripts
-model/         Trained model checkpoint
-dataset/       Local training images (not committed by default)
-requirements.txt
-```
+## How To Read The Results
 
-## Requirements
+- **Confidence** is the model's score for the predicted mood in the uploaded image or video.
+- **Accuracy** is the percentage of correct predictions on the validation set.
+- **Macro F1** is the average F1 score across all five classes, giving each class equal importance.
+- **Uncertainty** indicates how spread out the predicted class probabilities are.
 
-- Windows, macOS, or Linux
-- Python 3.10 or newer
-- About 4 GB of free disk space for Python packages and model downloads
-- NVIDIA GPU with CUDA is recommended for training; CPU inference is supported
-- A legally obtained, labeled dataset arranged as `dataset/<label>/*.jpg`
+Confidence and validation metrics measure different things: confidence belongs to one upload, while accuracy and F1 describe the model's general performance.
 
-## Install
+## Technology
 
-From the repository root:
+Python, FastAPI, PyTorch, Torchvision, TensorFlow, OpenCV, scikit-learn, and vanilla JavaScript.
+
+## Run Locally
+
+Python 3.10 or newer is recommended. Install the dependencies from the project directory:
 
 ```powershell
 python -m venv .venv
@@ -50,33 +48,23 @@ python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
-If PowerShell blocks activation, run the commands from a terminal where the virtual environment is already activated, or use:
-
-```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-```
-
-## Run the Web App
-
-From the repository root with the environment activated:
-
 ```powershell
 python -m uvicorn app.main:app --reload
 ```
 
-Open <http://127.0.0.1:8000>. The API health check is at <http://127.0.0.1:8000/api/health>.
+Open <http://127.0.0.1:8000> in a browser. The model status endpoint is available at <http://127.0.0.1:8000/api/health>.
 
-The first run may download ImageNet weights if the fallback MobileNetV2 path is used. The included ResNet50 checkpoint is loaded when `model/resnet50_dog_mood_final.pth` is available.
+The included ResNet50 checkpoint is loaded when `model/resnet50_dog_mood_final.pth` is available. CPU inference is supported; an NVIDIA GPU is recommended for training.
 
-## Train and Evaluate
+## Training And Evaluation
 
-The GPU training script expects the dataset folders listed above and CUDA:
+Training images should be organized as `dataset/<label>/*.jpg`. The dataset is not included in this repository. To train the ResNet50 model with CUDA:
 
 ```powershell
 python training/gpu_train.py
 ```
 
-The updated training script stores validation accuracy and macro F1 in the checkpoint. Restart the server after training so the new metrics appear in the UI.
+The training script stores validation accuracy and macro F1 in the model checkpoint.
 
 The existing evaluation script evaluates the MobileNetV2 feature plus SVM pipeline:
 
@@ -84,7 +72,7 @@ The existing evaluation script evaluates the MobileNetV2 feature plus SVM pipeli
 python training/evaluate.py
 ```
 
-It prints accuracy, precision, recall, and F1 for a stratified held-out split.
+The evaluation script prints accuracy, precision, recall, and F1 for a stratified held-out split.
 
 ## API Endpoints
 
@@ -96,26 +84,8 @@ It prints accuracy, precision, recall, and F1 for a stratified held-out split.
 | `POST` | `/api/predict-url` | Analyze an image URL using `url` |
 | `POST` | `/api/predict-video` | Analyze a video file using `file` |
 
-## GitHub Upload
-
-The dataset is ignored because it is large and its images may have usage restrictions. Only commit it if you have permission to redistribute every image. The model checkpoint is configured for Git LFS because GitHub warns about large binary files.
-
-```powershell
-git init
-git lfs install
-git add .
-git status
-git commit -m "Initial project upload"
-git branch -M main
-git remote add origin https://github.com/YOUR-USERNAME/YOUR-REPOSITORY.git
-git push -u origin main
-```
-
-Replace the remote URL with your GitHub repository URL. Before committing, inspect `git status` and confirm that no secrets, virtual environments, caches, or private data are listed.
-
 ## Limitations
 
-- Mood labels represent visual training categories and should not be treated as reliable statements about a dog's internal emotional state.
-- A high prediction confidence is not the same as a high probability of correctness unless the model has been calibrated and independently validated.
-- Video confidence is produced after temporal smoothing of sampled frame probabilities.
-- The validation metrics depend on the dataset split and should be reported with the dataset source and class distribution.
+- A high prediction confidence is not necessarily a high probability of correctness because the model has not been fully calibrated.
+- Results depend on lighting, pose, image quality, breed, and how closely the upload resembles the training data.
+- The validation metrics depend on the dataset source, class distribution, and selected split.
